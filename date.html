@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Fares ❤ Ama</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Tahoma,'Segoe UI',sans-serif;
+  background:#000;
+  color:#fff;
+  overflow:hidden;
+}
+.hidden{display:none}
+
+/* ===== شاشة العد ===== */
+#countdownScreen{
+  position:fixed;
+  inset:0;
+  background:#000;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  z-index:999;
+  text-align:center;
+}
+
+#time{
+  font-size:3rem;
+  letter-spacing:6px;
+}
+
+#bigNumber{
+  font-size:9rem;
+  font-weight:bold;
+  display:none;
+  animation:pop .6s ease;
+}
+
+@keyframes pop{
+  0%{transform:scale(.3);opacity:0}
+  60%{transform:scale(1.2)}
+  100%{transform:scale(1);opacity:1}
+}
+
+#celebrateText{
+  margin-top:20px;
+  font-size:1.6rem;
+  border-left:2px solid #fff;
+  padding-left:10px;
+  animation:blink 1s infinite;
+}
+@keyframes blink{50%{border-color:transparent}}
+
+/* ===== خلفية ===== */
+.stars,.twinkle{position:fixed;inset:0;z-index:-1}
+.stars{
+  background:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><circle cx="20" cy="30" r="1" fill="white"/><circle cx="140" cy="80" r="1" fill="white"/><circle cx="60" cy="160" r="1" fill="white"/></svg>') repeat;
+  opacity:.35
+}
+.twinkle{animation:twinkle 6s infinite alternate}
+@keyframes twinkle{from{opacity:.2}to{opacity:.6}}
+
+/* ===== صفحات ===== */
+header,section{
+  min-height:100vh;
+  display:none;
+  justify-content:center;
+  align-items:center;
+  padding:60px 15px;
+}
+.active{display:flex}
+
+.card{
+  max-width:720px;
+  width:100%;
+  background:rgba(255,255,255,.08);
+  padding:24px;
+  border-radius:22px;
+  text-align:center;
+}
+
+/* ===== تنقل ===== */
+nav{
+  position:fixed;
+  bottom:18px;
+  left:50%;
+  transform:translateX(-50%);
+  background:rgba(0,0,0,.45);
+  padding:10px 14px;
+  border-radius:30px;
+  display:flex;
+  gap:10px;
+}
+nav button{
+  background:none;
+  border:none;
+  color:#fff;
+  cursor:pointer;
+}
+
+/* ===== سرية ===== */
+.lock{display:flex;gap:10px;justify-content:center}
+.lock input,.lock button{
+  padding:10px;
+  border-radius:12px;
+  border:none;
+}
+
+/* ===== كتابة ===== */
+.type{
+  border-left:2px solid #fff;
+  padding-left:8px;
+  animation:blink 1s infinite;
+}
+
+/* ===== قلوب ===== */
+.heart{
+  position:fixed;
+  bottom:-20px;
+  font-size:20px;
+  animation:float 4s linear forwards;
+}
+@keyframes float{
+  to{transform:translateY(-120vh) scale(1.8);opacity:0}
+}
+</style>
+</head>
+
+<body>
+
+<!-- شاشة العد -->
+<div id="countdownScreen">
+  <div id="time">00:00:00</div>
+  <div id="bigNumber">5</div>
+  <div id="celebrateText"></div>
+</div>
+
+<div class="stars hidden"></div>
+<div class="twinkle hidden"></div>
+
+<header id="home" class="hidden">
+  <div class="card">
+    <h1 id="loveTitle"></h1>
+    <p>ثلاث سنين حب حقيقي ❤️</p>
+  </div>
+</header>
+
+<section id="secret" class="hidden">
+  <div class="card" id="lockCard">
+    <h2>صفحة سرّية 🔒</h2>
+    <div class="lock">
+      <input id="code" type="password" placeholder="••••">
+      <button onclick="unlock()">فتح</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="secretContent">
+  <h2>...مرتي</h2>
+    <div id="secretText"></div>
+  </div>
+</section>
+
+<nav id="nav" class="hidden">
+  <button onclick="showPage('home')">الرئيسية</button>
+  <button onclick="showPage('secret')">سرّية</button>
+</nav>
+
+<audio id="music" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_6c9b8c7b8a.mp3"></audio>
+<audio id="yaay" src="https://assets.mixkit.co/sfx/preview/mixkit-crowd-cheer-applause-460.wav"></audio>
+
+<script>
+/* ===== هدف 18 ديسمبر 00:00 بتوقيت الجزائر GMT+01 ===== */
+function getTarget(){
+  const now = new Date();
+  const year = now.getFullYear();
+  let target = new Date(Date.UTC(year,11,17,23,0,0));
+  if(now > target) target = new Date(Date.UTC(year+1,11,17,23,0,0));
+  return target;
+}
+
+const target = getTarget();
+const timeEl = document.getElementById('time');
+const big = document.getElementById('bigNumber');
+const screen = document.getElementById('countdownScreen');
+
+let finalStarted = false;
+
+setInterval(()=>{
+  const now = new Date();
+  let diff = Math.floor((target - now)/1000);
+
+  if(diff <= 5 && diff >= 0){
+    if(!finalStarted){
+      finalStarted = true;
+      timeEl.style.display='none';
+      startFinal(diff);
+    }
+    return;
+  }
+
+  if(diff > 0){
+    const h = String(Math.floor(diff/3600)).padStart(2,'0');
+    const m = String(Math.floor((diff%3600)/60)).padStart(2,'0');
+    const s = String(diff%60).padStart(2,'0');
+    timeEl.textContent = `${h}:${m}:${s}`;
+  }
+},1000);
+
+/* ===== 5 → 0 بدون أصوات ===== */
+function startFinal(n){
+  big.style.display='block';
+  big.textContent=n;
+  navigator.vibrate?.(50);
+
+  const i=setInterval(()=>{
+    n--;
+    if(n>=0){
+      big.textContent=n;
+      big.style.animation='none';
+      void big.offsetWidth;
+      big.style.animation='pop .6s ease';
+      navigator.vibrate?.(50);
+    }else{
+      clearInterval(i);
+      big.style.display='none';
+
+      yaay.currentTime=0;
+      yaay.play();
+      navigator.vibrate?.([200,100,200]);
+
+      music.play();
+      setTimeout(celebrate,300);
+    }
+  },1000);
+}
+
+/* ===== احتفال ===== */
+const celebrateLines=[
+ '🎉 اليوم 18 ديسمبر 🎉',
+ 'ثلاث سنين حب ❤️',
+ 'مرحبا بيك في عالمنا'
+];
+let li=0,ci=0;
+const cel=document.getElementById('celebrateText');
+
+function celebrate(){
+  hearts();
+  if(li >= celebrateLines.length){
+    enterSite();
+    return;
+  }
+
+  if(ci < celebrateLines[li].length){
+    cel.textContent += celebrateLines[li][ci++];
+    setTimeout(celebrate,70);
+  }else{
+    setTimeout(()=>{
+      cel.textContent='';
+      ci=0; li++;
+      celebrate();
+    },900);
+  }
+}
+
+/* ===== دخول الموقع مضمون ===== */
+function enterSite(){
+  screen.style.display='none';
+  document.querySelector('.stars').classList.remove('hidden');
+  document.querySelector('.twinkle').classList.remove('hidden');
+  document.getElementById('home').classList.remove('hidden');
+  document.getElementById('secret').classList.remove('hidden');
+  document.getElementById('nav').classList.remove('hidden');
+  showPage('home');
+  typeTitle(); // ✅
+}
+
+/* ===== تنقل ===== */
+function showPage(id){
+  document.querySelectorAll('header,section').forEach(e=>e.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ===== سرية ===== */
+const secretLines=[
+ 'ثلاث سنين وانتِ اختياري.',
+ 'ضحكتك أمان.',
+ 'وجودك راحة.',
+ 'قلبي تعوّد عليك.',
+ 'حتى الصمت معاك جميل.',
+ 'نحبك بلا شروط.',
+ 'نختارك كل يوم.',
+ 'معاك نكمل الطريق.',
+ 'نحبك اليوم، وغدوة، وطول العمر ❤️'
+];
+
+const box=document.getElementById('secretText');
+let si=0,sj=0;
+
+function typeSecret(){
+  if(si>=secretLines.length) return;
+  if(sj===0){
+    const p=document.createElement('p');
+    p.className='type';
+    box.appendChild(p);
+  }
+  const p=box.lastChild;
+  if(sj<secretLines[si].length){
+    p.textContent+=secretLines[si][sj++];
+    setTimeout(typeSecret,70);
+  }else{
+    p.classList.remove('type');
+    si++; sj=0;
+    setTimeout(typeSecret,500);
+  }
+}
+
+function unlock(){
+  if(document.getElementById('code').value==='2007'){
+    document.getElementById('lockCard').classList.add('hidden');
+    document.getElementById('secretContent').classList.remove('hidden');
+    typeSecret();
+    hearts();
+  }
+}
+
+/* ===== قلوب ===== */
+function hearts(){
+  for(let i=0;i<25;i++){
+    setTimeout(()=>{
+      const h=document.createElement('div');
+      h.className='heart';
+      h.textContent='❤️';
+      h.style.left=Math.random()*100+'vw';
+      document.body.appendChild(h);
+      setTimeout(()=>h.remove(),4000);
+    },i*120);
+  }
+}
+/* ===== كتابة العنوان ===== */
+const titleText = "Fares ❤ Ama";
+let ti = 0;
+const titleEl = document.getElementById('loveTitle');
+
+function typeTitle(){
+  if(ti < titleText.length){
+    titleEl.textContent += titleText[ti++];
+    setTimeout(typeTitle,120);
+  }
+}
+</script>
+
+</body>
+</html>
